@@ -1,0 +1,56 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Cistercian Clock</title>
+<style>
+  :root { color-scheme: light dark; }
+  body { font: 16px/1.5 system-ui, sans-serif; max-width: 24rem; margin: 3rem auto; padding: 0 1rem; }
+  label { display: block; margin-top: 1rem; }
+  input, button, progress { box-sizing: border-box; width: 100%; font: inherit; margin-top: .25rem; }
+  button { margin-top: 1.5rem; padding: .5rem; }
+</style>
+</head>
+<body>
+<h1>Cistercian Clock</h1>
+<p>Firmware version: <span id="version">…</span></p>
+<form id="form">
+  <label>Firmware file (cistercian_clock.bin)
+    <input type="file" id="file" accept=".bin" required></label>
+  <label>Update password
+    <input type="password" id="password" autocomplete="current-password" required></label>
+  <button id="button">Update</button>
+</form>
+<progress id="progress" max="1" value="0" hidden></progress>
+<p id="status" role="status"></p>
+<script>
+const $ = id => document.getElementById(id);
+const showVersion = () => fetch('/version', { cache: 'no-store' })
+  .then(r => r.text()).then(v => { $('version').textContent = v; });
+showVersion();
+
+$('form').addEventListener('submit', event => {
+  event.preventDefault();
+  const finish = text => {
+    $('status').textContent = text;
+    $('button').disabled = false;
+    $('progress').hidden = true;
+  };
+  const xhr = new XMLHttpRequest();
+  xhr.open('POST', '/update');
+  xhr.setRequestHeader('X-OTA-Password', $('password').value);
+  xhr.upload.onprogress = e => { $('progress').value = e.loaded / e.total; };
+  xhr.onerror = () => finish('Connection lost. The clock keeps its current firmware unless the upload had finished.');
+  xhr.onload = () => {
+    if (xhr.status !== 200) return finish('Update failed: ' + xhr.responseText);
+    finish('Update done. The clock is restarting; reload this page in about 15 seconds to check the version.');
+  };
+  $('button').disabled = true;
+  $('progress').hidden = false;
+  $('status').textContent = 'Uploading…';
+  xhr.send($('file').files[0]);
+});
+</script>
+</body>
+</html>

@@ -1,0 +1,3 @@
+dependencies:
+  # Makes the clock reachable as <HOSTNAME>.local
+  espressif/mdns: "^1.2"

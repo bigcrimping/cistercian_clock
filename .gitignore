@@ -3,3 +3,10 @@ code/secrets.py
 
 # Python bytecode cache
 __pycache__/
+
+# C firmware: update password, generated config and build output
+firmware/main/secrets.h
+firmware/sdkconfig
+firmware/sdkconfig.old
+firmware/build/
+firmware/managed_components/

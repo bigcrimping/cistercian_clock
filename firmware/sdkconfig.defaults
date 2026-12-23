@@ -1,0 +1,19 @@
+CONFIG_IDF_TARGET="esp32c3"
+
+# Flash layout with two OTA slots
+CONFIG_ESPTOOLPY_FLASHSIZE_4MB=y
+CONFIG_PARTITION_TABLE_CUSTOM=y
+CONFIG_PARTITION_TABLE_CUSTOM_FILENAME="partitions.csv"
+
+# Go back to the previous firmware if a new one never confirms that it works
+CONFIG_BOOTLOADER_APP_ROLLBACK_ENABLE=y
+
+# Log over the USB-C connector
+CONFIG_ESP_CONSOLE_USB_SERIAL_JTAG=y
+
+# NTP: up to three servers, re-sync once a day
+CONFIG_LWIP_SNTP_MAX_SERVERS=3
+CONFIG_LWIP_SNTP_UPDATE_DELAY=86400000
+
+# Browsers send more header data than the 512-byte default allows
+CONFIG_HTTPD_MAX_REQ_HDR_LEN=2048

@@ -1,0 +1,85 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Cistercian Clock setup</title>
+<!-- Nothing external: there is no internet behind this page. The form also
+     works without the script. -->
+<style>
+  :root { color-scheme: light dark; }
+  body { font: 16px/1.5 system-ui, sans-serif; max-width: 24rem; margin: 2rem auto; padding: 0 1rem; }
+  label { display: block; margin-top: 1rem; }
+  input:not([type=checkbox]), button { box-sizing: border-box; width: 100%; font: inherit; margin-top: .25rem; padding: .5rem; }
+  #networks button { display: flex; justify-content: space-between; gap: 1rem; text-align: left; }
+  #networks span:first-child { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  #save { margin-top: 1.5rem; }
+</style>
+</head>
+<body>
+<h1>Cistercian Clock</h1>
+<p>Choose the WiFi network for the clock (2.4 GHz only).</p>
+<div id="networks"></div>
+<button type="button" id="scan" hidden>Scan again</button>
+<form id="form" method="post" action="/save">
+  <label>Network name
+    <input name="ssid" id="ssid" maxlength="32" required autocapitalize="off" autocorrect="off" spellcheck="false"></label>
+  <label>Password
+    <input name="password" id="password" type="password" maxlength="64" autocapitalize="off" autocorrect="off" placeholder="Empty for an open network"></label>
+  <label><input type="checkbox" id="show"> Show password</label>
+  <button id="save">Save and restart</button>
+</form>
+<p id="status" role="status"></p>
+<script>
+const $ = id => document.getElementById(id);
+
+async function scan() {
+  $('scan').hidden = false;
+  $('scan').disabled = true;
+  $('scan').textContent = 'Scanning…';
+  try {
+    const response = await fetch('/scan', { cache: 'no-store' });
+    if (!response.ok) throw new Error();
+    // One entry per name, strongest signal first
+    const found = (await response.json()).filter(n => n.ssid).sort((a, b) => b.rssi - a.rssi);
+    const networks = found.filter((n, i) => found.findIndex(m => m.ssid === n.ssid) === i);
+    $('networks').replaceChildren(...networks.map(n => {
+      const button = document.createElement('button');
+      const name = document.createElement('span');
+      const signal = document.createElement('span');
+      button.type = 'button';
+      name.textContent = n.ssid;
+      signal.textContent = (n.open ? 'open, ' : '') + (n.rssi >= -60 ? 'strong' : n.rssi >= -75 ? 'good' : 'weak');
+      button.append(name, signal);
+      button.onclick = () => { $('ssid').value = n.ssid; $('password').value = ''; $('password').focus(); };
+      return button;
+    }));
+    $('status').textContent = networks.length ? '' : 'No networks found. Type the name instead.';
+  } catch {
+    $('status').textContent = 'The scan failed. Scan again, or type the network name.';
+  }
+  $('scan').disabled = false;
+  $('scan').textContent = 'Scan again';
+}
+
+$('scan').onclick = scan;
+$('show').onchange = () => { $('password').type = $('show').checked ? 'text' : 'password'; };
+$('form').onsubmit = async event => {
+  event.preventDefault();
+  $('save').disabled = true;
+  $('status').textContent = 'Saving…';
+  try {
+    const response = await fetch('/save', { method: 'POST', body: new URLSearchParams(new FormData($('form'))) });
+    if (!response.ok) throw new Error(await response.text());
+    $('status').textContent = 'Saved. The clock is restarting and will show the time once it is connected. ' +
+      'If only its two vertical lines light up again after a minute, it could not connect: ' +
+      'join this setup network again and check the password.';
+  } catch (error) {
+    $('status').textContent = 'Not saved: ' + error.message;
+    $('save').disabled = false;
+  }
+};
+scan();
+</script>
+</body>
+</html>
